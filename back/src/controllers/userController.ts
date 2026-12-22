@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import User from "../models/User";
-import { comparePassword, hashPassword } from "../utils/hash";
 import Token from "../models/Token";
+import * as hash from "../utils/hash";
 import { createToken } from "../utils/token";
 import EmailController from "../email/emailController";
-import generateJWT from "../utils/jwt";
+import * as jsonWebToken from "../utils/jwt";
 
 class UserController {
 
@@ -20,14 +20,13 @@ class UserController {
 
             if (userEmail) {
                 const error = new Error('Usuario ya está registrado');
-                return res.status(404).json({ error: error.message })
+                return res.status(409).json({ error: error.message })
             }
 
+            //hashear password
+            const getHashedPassword = hash.hashPassword(password);
 
             const user = new User(req.body);
-
-            //hashear password
-            const getHashedPassword = hashPassword(password);
             user.password = getHashedPassword;
 
             //create token
@@ -48,7 +47,7 @@ class UserController {
             );
 
             //respuesta hemos enviado un correo de confirmacion de cuenta
-            res.status(200).json({ message: 'Hemos enviado un correo de confirmación a tu correo electrónico' })
+            res.status(201).json({ message: 'Hemos enviado un correo de confirmación a tu correo electrónico' })
 
         } catch (error) {
             next(error)
@@ -76,6 +75,7 @@ class UserController {
             user.confirm = true;
 
             await Promise.all([user.save(), userToken.deleteOne()]);
+            
 
             res.status(200).json({ message: 'Usuario confirmado exitosamente' });
 
@@ -100,7 +100,7 @@ class UserController {
             }
 
             //que la contrasena sea la misma
-            const isPasswordConfirm = await comparePassword(password, user.password);
+            const isPasswordConfirm = await hash.comparePassword(password, user.password);
 
             if (!isPasswordConfirm) {
                 const error = new Error('Contraseña incorrecta');
@@ -115,7 +115,7 @@ class UserController {
             }
             
             //crear json web token...
-            const jwt = generateJWT({id: user._id});
+            const jwt = jsonWebToken.generateJWT({id: user._id});
             
             res.status(200).json({message: "Usuario logeado correctamente", jwt});
         
@@ -123,9 +123,7 @@ class UserController {
             next(error)
         }
     }
-
-
-
 }
 
 export default UserController;
+

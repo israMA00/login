@@ -7,7 +7,7 @@ type JWTProps = {
     id: Types.ObjectId
 }
 
-const generateJWT = (payload:JWTProps) => {
+export const generateJWT = (payload:JWTProps) => {
 
     const token = jwt.sign(payload, process.env.JWT_SIGN, {
         expiresIn: "1d"
@@ -16,4 +16,3 @@ const generateJWT = (payload:JWTProps) => {
     return token;
 }
 
-export default generateJWT;
